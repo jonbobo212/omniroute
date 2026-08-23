@@ -251,6 +251,13 @@ export async function resolveAutoStrategyOrder(
   } catch (err) {
     log.warn("COMBO", "Failed to retrieve Last Known Good Provider. This is non-fatal.", { err });
   }
+  // #11181: Settings → Routing LKGP toggle. Host already loads settings once
+  // (chatCore → targetResolution); re-querying getSettings() here is redundant
+  // and races the request-scoped snapshot. Guard is `=== false` so absent/null
+  // keeps prior pin behavior.
+  const lkgpEnabled = (settings as { lkgpEnabled?: unknown } | null | undefined)?.lkgpEnabled as
+    | boolean
+    | undefined;
 
   const autoCandidateResilienceSettings =
     relayOptions?.bypassProviderQuotaPolicy === true
@@ -311,6 +318,7 @@ export async function resolveAutoStrategyOrder(
             taskType,
             requestHasTools,
             lastKnownGoodProvider,
+            lkgpEnabled,
             estimatedInputTokens,
             sla: slaPolicy,
           },
